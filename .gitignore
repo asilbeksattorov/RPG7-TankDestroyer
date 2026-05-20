@@ -1,0 +1,12 @@
+*
+!Assets/
+!Assets/Scripts/
+!Assets/Scripts/**
+!Assets/Scenes/
+!Assets/Scenes/**
+!Assets/Prefabs/
+!Assets/Prefabs/**
+!Assets/Animations/
+!Assets/Animations/**
+!.gitignore
+!README.md
