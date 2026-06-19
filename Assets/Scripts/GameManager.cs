@@ -1,8 +1,8 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
-using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 
 public class GameManager : MonoBehaviour
 {
@@ -10,38 +10,37 @@ public class GameManager : MonoBehaviour
 
     [Header("Level sozlamalari")]
     public int totalLevels = 10;
-    public int startingTankCount = 3;       // 1-levelda 3 tank
-    public int tanksPerLevelIncrease = 2;   // Har levelda +2 tank
-    public float startingTime = 60f;        // 1-levelda 60 sekund
-    public float timePerLevelIncrease = 30f;// Har levelda +30 sekund
+    public int startingTankCount = 3;
+    public int tanksPerLevelIncrease = 2;
+    public float startingTime = 60f;
+    public float timePerLevelIncrease = 30f;
 
     [Header("Tank Spawner")]
-    public TankSpawner tankSpawner;         // TankSpawner scriptini ulang
+    public TankSpawner tankSpawner;
 
-    [Header("UI Elementlar")]
-    public Text levelText;
-    public Text timerText;
-    public Text tankCountText;
+    [Header("UI - Matn")]
+    public TextMeshProUGUI levelText;
+    public TextMeshProUGUI timerText;
+    public TextMeshProUGUI tankCountText;
 
-    // Panel'lar
-    public GameObject winPanel;             // NEXT LEVEL paneli
-    public GameObject gameOverPanel;        // GAME OVER paneli
-    public GameObject missionCompletePanel; // MISSION COMPLETE paneli
+    [Header("UI - Panel'lar")]
+    public GameObject winPanel;
+    public GameObject gameOverPanel;
+    public GameObject missionCompletePanel;
 
-    // Win panel buttonlari
+    [Header("Win Panel Buttonlari")]
     public Button nextLevelButton;
     public Button winRestartButton;
     public Button winExitButton;
 
-    // Game Over panel buttonlari
+    [Header("Game Over Panel Buttonlari")]
     public Button gameOverRestartButton;
     public Button gameOverExitButton;
 
-    // Mission Complete panel buttonlari
+    [Header("Mission Complete Panel Buttonlari")]
     public Button restartGameButton;
     public Button missionExitButton;
 
-    // Ichki holat
     private int currentLevel = 1;
     private float timeRemaining;
     private int tanksRemaining;
@@ -55,26 +54,26 @@ public class GameManager : MonoBehaviour
 
     void Start()
     {
-        // Button listeners
+        HideAllPanels();
+        StartLevel(currentLevel);
+    }
+
+    // UIManager Start() dan keyin chaqiradi
+    public void RegisterButtons()
+    {
         if (nextLevelButton) nextLevelButton.onClick.AddListener(NextLevel);
         if (winRestartButton) winRestartButton.onClick.AddListener(RestartGame);
         if (winExitButton) winExitButton.onClick.AddListener(ExitGame);
-
         if (gameOverRestartButton) gameOverRestartButton.onClick.AddListener(RestartGame);
         if (gameOverExitButton) gameOverExitButton.onClick.AddListener(ExitGame);
-
         if (restartGameButton) restartGameButton.onClick.AddListener(RestartGame);
         if (missionExitButton) missionExitButton.onClick.AddListener(ExitGame);
-
-        HideAllPanels();
-        StartLevel(currentLevel);
     }
 
     void Update()
     {
         if (!gameActive) return;
 
-        // Taymer
         timeRemaining -= Time.deltaTime;
         UpdateTimerUI();
 
@@ -85,9 +84,6 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    // ───────────────────────────────────────────
-    // Level boshlanishi
-    // ───────────────────────────────────────────
     void StartLevel(int level)
     {
         HideAllPanels();
@@ -99,7 +95,6 @@ public class GameManager : MonoBehaviour
         UpdateLevelUI();
         UpdateTankCountUI();
 
-        // TankSpawner ga nechta tank chiqarishini aytamiz
         if (tankSpawner != null)
             tankSpawner.SpawnTanks(tankCount);
 
@@ -107,10 +102,7 @@ public class GameManager : MonoBehaviour
         Debug.Log($"Level {level} boshlandi | Tanklar: {tankCount} | Vaqt: {timeRemaining}s");
     }
 
-    // ───────────────────────────────────────────
-    // Tank yo'q qilinganda chaqiriladi (RPG7Projectile dan)
-    // ───────────────────────────────────────────
-    public void OnTankDestroyed()
+    public void TankKilled()
     {
         if (!gameActive) return;
 
@@ -119,58 +111,57 @@ public class GameManager : MonoBehaviour
         Debug.Log($"Tank yo'q qilindi. Qoldi: {tanksRemaining}");
 
         if (tanksRemaining <= 0)
-        {
             LevelComplete();
-        }
     }
 
-    // ───────────────────────────────────────────
-    // Level tugadi — g'alaba
-    // ───────────────────────────────────────────
+    public void UseAmmo()
+    {
+        Debug.Log("Ammo ishlatildi");
+    }
+
     void LevelComplete()
     {
         gameActive = false;
 
         if (currentLevel >= totalLevels)
-        {
             MissionComplete();
-        }
         else
         {
             winPanel.SetActive(true);
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
     }
 
-    // ───────────────────────────────────────────
-    // Vaqt tugadi — mag'lubiyat
-    // ───────────────────────────────────────────
     void GameOver()
     {
         gameActive = false;
         gameOverPanel.SetActive(true);
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
         Debug.Log("GAME OVER");
     }
 
-    // ───────────────────────────────────────────
-    // Barcha 10 level tugadi
-    // ───────────────────────────────────────────
     void MissionComplete()
     {
         missionCompletePanel.SetActive(true);
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
         Debug.Log("MISSION COMPLETE!");
     }
 
-    // ───────────────────────────────────────────
-    // Buttonlar
-    // ───────────────────────────────────────────
     void NextLevel()
     {
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
         currentLevel++;
         StartLevel(currentLevel);
     }
 
     void RestartGame()
     {
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
         currentLevel = 1;
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
@@ -181,9 +172,6 @@ public class GameManager : MonoBehaviour
         Debug.Log("O'yindan chiqildi");
     }
 
-    // ───────────────────────────────────────────
-    // UI yangilash
-    // ───────────────────────────────────────────
     void UpdateLevelUI()
     {
         if (levelText) levelText.text = $"LEVEL {currentLevel} / {totalLevels}";

@@ -88,12 +88,10 @@ public class Tank : MonoBehaviour, IDamageable
         }
     }
 
-    // ← YANGI: Raketa tegsa damage olsin
     private void OnTriggerEnter(Collider other)
     {
         Debug.Log("Tankka tegdi: " + other.gameObject.name);
-
-        if (other.gameObject.layer == LayerMask.NameToLayer("Rocket"))
+        if (other.CompareTag("Rocket") || other.gameObject.layer == LayerMask.NameToLayer("Rocket"))
         {
             Debug.Log("Raketa tegdi! Damage berilmoqda...");
             ApplyDamage(100, other.gameObject);
@@ -126,6 +124,6 @@ public class Tank : MonoBehaviour, IDamageable
         if (GameManager.Instance != null)
             GameManager.Instance.TankKilled();
 
-        Destroy(gameObject, 0.1f);
+        Destroy(gameObject, 10f);
     }
 }
