@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class Bazooka : MonoBehaviour, IWeapon
 {
@@ -23,10 +23,19 @@ public class Bazooka : MonoBehaviour, IWeapon
             Shoot();
         }
     }
-    
+
     public void Shoot()
     {
-        var projectileInstance = Instantiate(projectile, shooPoint.position, shooPoint.rotation);
+        Debug.Log("SHOOT chaqirildi!");
+
+        var projectileInstance = Instantiate(
+            projectile,
+            shooPoint.position,
+            Camera.main.transform.rotation); // ← KAMERA YO'NALISHIDA OTISH!
+
         projectileInstance.Initialize(projectileSpeed, damage);
+
+        if (GameManager.Instance != null)
+            GameManager.Instance.UseAmmo();
     }
 }

@@ -20,6 +20,7 @@ public class PlayerController : MonoBehaviour
         controller = GetComponent<CharacterController>();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+        gameObject.tag = "Player"; 
     }
 
     void Update()
