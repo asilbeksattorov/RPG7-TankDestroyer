@@ -7,7 +7,6 @@ public class PlayerController : MonoBehaviour
     public float mouseSensitivity = 2f;
     public float gravity = -20f;
     public float jumpHeight = 1.5f;
-
     private float rotationX = 0f;
     private CharacterController controller;
     private Vector3 velocity;
@@ -20,11 +19,17 @@ public class PlayerController : MonoBehaviour
         controller = GetComponent<CharacterController>();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
-        gameObject.tag = "Player"; 
+        gameObject.tag = "Player";
     }
 
     void Update()
     {
+        // FIX: O'yin pauzada bo'lganda (Win/GameOver/MissionComplete paneli ochiq,
+        // Time.timeScale = 0) hech qanday harakat va kamera aylanishi bo'lmasin.
+        // Bu paytgacha CharacterController.Move() Time.deltaTime tufayli to'xtagan
+        // bo'lsa-da, sichqoncha bilan kamerani aylantirish hali ham ishlayotgan edi.
+        if (Time.timeScale == 0f) return;
+
         // O'tirish (Ctrl)
         if (Input.GetKey(KeyCode.LeftControl))
         {
@@ -57,7 +62,6 @@ public class PlayerController : MonoBehaviour
         if (controller.isGrounded && velocity.y < 0)
             velocity.y = -2f;
         velocity.y += gravity * Time.deltaTime;
-
         controller.Move((move * speed + velocity) * Time.deltaTime);
 
         // Sichqoncha kamera

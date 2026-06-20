@@ -1,7 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
-using System.Collections.Generic;
 using TMPro;
 
 public class GameManager : MonoBehaviour
@@ -14,6 +13,9 @@ public class GameManager : MonoBehaviour
     public int tanksPerLevelIncrease = 2;
     public float startingTime = 60f;
     public float timePerLevelIncrease = 30f;
+
+    [Header("Win Panel delay (soniya)")]
+    public float winPanelDelay = 3f;
 
     [Header("Tank Spawner")]
     public TankSpawner tankSpawner;
@@ -50,16 +52,30 @@ public class GameManager : MonoBehaviour
     {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
+        Time.timeScale = 1f;
     }
 
     void Start()
     {
+        DisableKnownRaycastBlockers();
         HideAllPanels();
+        RegisterButtons();
         StartLevel(currentLevel);
     }
 
-    // UIManager Start() dan keyin chaqiradi
-    public void RegisterButtons()
+    void DisableKnownRaycastBlockers()
+    {
+        string[] blockerNames = { "Fader", "Crosshair" };
+        foreach (string n in blockerNames)
+        {
+            GameObject go = GameObject.Find(n);
+            if (go == null) continue;
+            Image img = go.GetComponent<Image>();
+            if (img != null) img.raycastTarget = false;
+        }
+    }
+
+    void RegisterButtons()
     {
         if (nextLevelButton) nextLevelButton.onClick.AddListener(NextLevel);
         if (winRestartButton) winRestartButton.onClick.AddListener(RestartGame);
@@ -73,10 +89,8 @@ public class GameManager : MonoBehaviour
     void Update()
     {
         if (!gameActive) return;
-
         timeRemaining -= Time.deltaTime;
         UpdateTimerUI();
-
         if (timeRemaining <= 0f)
         {
             timeRemaining = 0f;
@@ -87,89 +101,89 @@ public class GameManager : MonoBehaviour
     void StartLevel(int level)
     {
         HideAllPanels();
-
         int tankCount = startingTankCount + (level - 1) * tanksPerLevelIncrease;
         timeRemaining = startingTime + (level - 1) * timePerLevelIncrease;
         tanksRemaining = tankCount;
-
         UpdateLevelUI();
         UpdateTankCountUI();
-
-        if (tankSpawner != null)
-            tankSpawner.SpawnTanks(tankCount);
-
+        UpdateTimerUI();
+        if (tankSpawner != null) tankSpawner.SpawnTanks(tankCount);
         gameActive = true;
-        Debug.Log($"Level {level} boshlandi | Tanklar: {tankCount} | Vaqt: {timeRemaining}s");
+
+        // AUDIO: yangi level da musiqa qayta boshlansin
+        AudioManager.Instance?.PlayMusic();
     }
 
     public void TankKilled()
     {
         if (!gameActive) return;
-
         tanksRemaining--;
         UpdateTankCountUI();
         Debug.Log($"Tank yo'q qilindi. Qoldi: {tanksRemaining}");
-
-        if (tanksRemaining <= 0)
-            LevelComplete();
+        if (tanksRemaining <= 0) LevelComplete();
     }
 
-    public void UseAmmo()
-    {
-        Debug.Log("Ammo ishlatildi");
-    }
+    public void UseAmmo() => Debug.Log("Ammo ishlatildi");
 
     void LevelComplete()
     {
         gameActive = false;
-
         if (currentLevel >= totalLevels)
-            MissionComplete();
+            Invoke(nameof(ShowMissionComplete), winPanelDelay);
         else
-        {
-            winPanel.SetActive(true);
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-        }
+            Invoke(nameof(ShowWinPanel), winPanelDelay);
+    }
+
+    void ShowWinPanel()
+    {
+        // AUDIO: level tugadi
+        AudioManager.Instance?.PlayWin();
+        winPanel.SetActive(true);
+        ShowCursor();
+        Time.timeScale = 0f;
+    }
+
+    void ShowMissionComplete()
+    {
+        // AUDIO: mission complete
+        AudioManager.Instance?.PlayMissionComplete();
+        missionCompletePanel.SetActive(true);
+        ShowCursor();
+        Time.timeScale = 0f;
+        Debug.Log("MISSION COMPLETE!");
     }
 
     void GameOver()
     {
         gameActive = false;
+        // AUDIO: game over
+        AudioManager.Instance?.PlayGameOver();
         gameOverPanel.SetActive(true);
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        ShowCursor();
+        Time.timeScale = 0f;
         Debug.Log("GAME OVER");
-    }
-
-    void MissionComplete()
-    {
-        missionCompletePanel.SetActive(true);
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-        Debug.Log("MISSION COMPLETE!");
     }
 
     void NextLevel()
     {
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        Time.timeScale = 1f;
+        HideCursor();
         currentLevel++;
         StartLevel(currentLevel);
     }
 
     void RestartGame()
     {
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        Time.timeScale = 1f;
+        HideCursor();
         currentLevel = 1;
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
     void ExitGame()
     {
+        Time.timeScale = 1f;
         Application.Quit();
-        Debug.Log("O'yindan chiqildi");
     }
 
     void UpdateLevelUI()
@@ -179,12 +193,9 @@ public class GameManager : MonoBehaviour
 
     void UpdateTimerUI()
     {
-        if (timerText)
-        {
-            int minutes = Mathf.FloorToInt(timeRemaining / 60f);
-            int seconds = Mathf.FloorToInt(timeRemaining % 60f);
-            timerText.text = $"{minutes:00}:{seconds:00}";
-        }
+        if (!timerText) return;
+        float t = Mathf.Max(0f, timeRemaining);
+        timerText.text = $"{Mathf.FloorToInt(t / 60f):00}:{Mathf.FloorToInt(t % 60f):00}";
     }
 
     void UpdateTankCountUI()
@@ -198,4 +209,7 @@ public class GameManager : MonoBehaviour
         if (gameOverPanel) gameOverPanel.SetActive(false);
         if (missionCompletePanel) missionCompletePanel.SetActive(false);
     }
+
+    void ShowCursor() { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+    void HideCursor() { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
 }

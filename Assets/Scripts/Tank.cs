@@ -18,13 +18,13 @@ public class Tank : MonoBehaviour, IDamageable
     private float _currentHealth;
     private Transform _player;
     private NavMeshAgent _agent;
+    private bool _isDead = false;
 
     private void Start()
     {
         _currentHealth = maxHealth;
         GameObject playerObj = GameObject.FindWithTag("Player");
-        if (playerObj != null)
-            _player = playerObj.transform;
+        if (playerObj != null) _player = playerObj.transform;
 
         _agent = GetComponent<NavMeshAgent>();
         if (_agent != null)
@@ -37,6 +37,7 @@ public class Tank : MonoBehaviour, IDamageable
 
     private void Update()
     {
+        if (_isDead) return;
         if (_player == null) return;
 
         Vector3 direction = (_player.position - transform.position).normalized;
@@ -47,12 +48,11 @@ public class Tank : MonoBehaviour, IDamageable
             Quaternion.LookRotation(direction),
             Time.deltaTime * 2f);
 
-        if (_agent != null && _agent.isOnNavMesh)
+        bool agentReady = _agent != null && _agent.enabled && _agent.isOnNavMesh;
+        if (agentReady)
         {
-            if (distance > 10f)
-                _agent.SetDestination(_player.position);
-            else
-                _agent.ResetPath();
+            if (distance > 10f) _agent.SetDestination(_player.position);
+            else _agent.ResetPath();
         }
         else if (distance > 10f)
         {
@@ -64,65 +64,77 @@ public class Tank : MonoBehaviour, IDamageable
 
     private void ApplySeparation()
     {
-        Collider[] nearbyTanks = Physics.OverlapSphere(
-            transform.position, separationRadius);
-
+        Collider[] nearbyTanks = Physics.OverlapSphere(transform.position, separationRadius);
         foreach (Collider col in nearbyTanks)
         {
             if (col.gameObject == gameObject) continue;
             if (!col.GetComponent<Tank>()) continue;
 
-            Vector3 awayDirection = transform.position - col.transform.position;
-            float distance = awayDirection.magnitude;
-
-            if (distance < separationRadius && distance > 0)
+            Vector3 awayDir = transform.position - col.transform.position;
+            float dist = awayDir.magnitude;
+            if (dist < separationRadius && dist > 0)
             {
-                Vector3 force = awayDirection.normalized
-                    * (separationForce * (1 - distance / separationRadius));
-
-                if (_agent != null && _agent.isOnNavMesh)
-                    _agent.Move(force * Time.deltaTime);
-                else
-                    transform.position += force * Time.deltaTime;
+                Vector3 force = awayDir.normalized * (separationForce * (1 - dist / separationRadius));
+                bool agentReady = _agent != null && _agent.enabled && _agent.isOnNavMesh;
+                if (agentReady) _agent.Move(force * Time.deltaTime);
+                else transform.position += force * Time.deltaTime;
             }
-        }
-    }
-
-    private void OnTriggerEnter(Collider other)
-    {
-        Debug.Log("Tankka tegdi: " + other.gameObject.name);
-        if (other.CompareTag("Rocket") || other.gameObject.layer == LayerMask.NameToLayer("Rocket"))
-        {
-            Debug.Log("Raketa tegdi! Damage berilmoqda...");
-            ApplyDamage(100, other.gameObject);
         }
     }
 
     public void ApplyDamage(float damage, GameObject damageDealer = null)
     {
+        // FIX: o'lgan tank ham zarar qabul qilsin (collider yoqilgan)
+        // faqat Die() ni qayta chaqirmaymiz — _isDead flag orqali
         if (damage < 0) return;
+
+        // O'lgan tankka zarar berishni log qilmaymiz, lekin portlash effekti chiqaramiz
+        if (_isDead)
+        {
+            // Tank allaqachon o'lgan — faqat portlash effektini ko'rsatamiz
+            if (explosionPrefab != null)
+                Instantiate(explosionPrefab, transform.position, Quaternion.identity);
+            AudioManager.Instance?.PlayExplosion();
+            return;
+        }
+
         _currentHealth -= damage;
         Debug.Log("Tank HP: " + _currentHealth);
+
+        if (healthBarFill != null)
+            healthBarFill.fillAmount = Mathf.Clamp01(_currentHealth / maxHealth);
 
         if (_currentHealth <= 0)
         {
             _currentHealth = 0;
             Die();
         }
-
-        if (healthBarFill != null)
-            healthBarFill.fillAmount = _currentHealth / maxHealth;
     }
 
     private void Die()
     {
+        if (_isDead) return;
+        _isDead = true;
+
         Debug.Log("Tank portladi!");
 
         if (explosionPrefab != null)
             Instantiate(explosionPrefab, transform.position, Quaternion.identity);
 
+        AudioManager.Instance?.PlayExplosion();
+
         if (GameManager.Instance != null)
             GameManager.Instance.TankKilled();
+
+        if (_agent != null)
+        {
+            _agent.ResetPath();
+            _agent.enabled = false;
+        }
+
+        // FIX: Collider O'CHIRILMAYDI — tank Destroy bo'lgunicha
+        // raketalar unga tegishda davom etadi (portlash effekti chiqadi)
+        // Collider faqat tank sahnadan butunlay yo'qolganda o'chadi (Destroy bilan)
 
         Destroy(gameObject, 10f);
     }

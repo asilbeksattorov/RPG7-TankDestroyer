@@ -4,128 +4,160 @@ using TMPro;
 
 public class UIManager : MonoBehaviour
 {
-    // GameManager avtomatik topadi
+    [Header("Canvas (ixtiyoriy)")]
+    public Canvas targetCanvas;
+
     private GameManager gm;
 
-    // HUD
     private TextMeshProUGUI levelText;
     private TextMeshProUGUI timerText;
     private TextMeshProUGUI tankCountText;
 
-    // Panellar
     private GameObject winPanel;
     private GameObject gameOverPanel;
     private GameObject missionCompletePanel;
 
-    // Ranglar
-    private Color militaryGreen = new Color(0.1f, 0.4f, 0.1f, 0.92f);
-    private Color militaryRed = new Color(0.5f, 0.05f, 0.05f, 0.92f);
-    private Color militaryBlue = new Color(0.05f, 0.1f, 0.45f, 0.92f);
-    private Color darkBg = new Color(0.04f, 0.06f, 0.04f, 0.88f);
-    private Color borderGreen = new Color(0.2f, 0.8f, 0.2f, 1f);
-    private Color borderRed = new Color(0.9f, 0.2f, 0.2f, 1f);
-    private Color borderBlue = new Color(0.2f, 0.4f, 0.9f, 1f);
-    private Color textGreen = new Color(0.5f, 1f, 0.5f, 1f);
-    private Color textRed = new Color(1f, 0.4f, 0.4f, 1f);
-    private Color textBlue = new Color(0.5f, 0.7f, 1f, 1f);
-    private Color textYellow = new Color(1f, 0.9f, 0.2f, 1f);
-    private Color textWhite = new Color(0.95f, 0.95f, 0.95f, 1f);
+    // Button referenslari — LinkToGameManager da ishlatiladi
+    private Button nextLevelButton;
+    private Button winRestartButton;
+    private Button winExitButton;
+    private Button gameOverRestartButton;
+    private Button gameOverExitButton;
+    private Button restartGameButton;
+    private Button missionExitButton;
 
-    void Start()
+    private Color militaryGreen = new Color(0.10f, 0.40f, 0.10f, 0.92f);
+    private Color militaryRed = new Color(0.50f, 0.05f, 0.05f, 0.92f);
+    private Color militaryBlue = new Color(0.05f, 0.10f, 0.45f, 0.92f);
+    private Color darkBg = new Color(0.04f, 0.06f, 0.04f, 0.88f);
+    private Color borderGreen = new Color(0.20f, 0.80f, 0.20f, 1.00f);
+    private Color borderRed = new Color(0.90f, 0.20f, 0.20f, 1.00f);
+    private Color borderBlue = new Color(0.20f, 0.40f, 0.90f, 1.00f);
+    private Color textGreen = new Color(0.50f, 1.00f, 0.50f, 1.00f);
+    private Color textRed = new Color(1.00f, 0.40f, 0.40f, 1.00f);
+    private Color textBlue = new Color(0.50f, 0.70f, 1.00f, 1.00f);
+    private Color textYellow = new Color(1.00f, 0.90f, 0.20f, 1.00f);
+    private Color textWhite = new Color(0.95f, 0.95f, 0.95f, 1.00f);
+
+    void Awake()
     {
-        gm = GameManager.Instance;
-        Canvas canvas = FindObjectOfType<Canvas>();
+        // FIX: Start() o'rniga Awake() da UI quramiz — bu GameManager.Start()
+        // dan OLDIN bajarilishi kafolatlanadi, shuning uchun Invoke kerak emas.
+        Canvas canvas = ResolveCanvas();
         if (canvas == null) return;
+
+        CheckEventSystem();
 
         BuildHUD(canvas);
         BuildWinPanel(canvas);
         BuildGameOverPanel(canvas);
         BuildMissionCompletePanel(canvas);
+    }
+
+    void Start()
+    {
+        // FIX: GameManager.Instance faqat Start() ga kelib tayyor bo'ladi
+        // (Awake() tartibi kafolatlanmaydi), shuning uchun link qilishni
+        // Start() da qilamiz.
+        gm = GameManager.Instance;
         LinkToGameManager();
     }
 
-    // ─────────────────────────────────────────
-    // HUD
-    // ─────────────────────────────────────────
-    void BuildHUD(Canvas canvas)
+    // ─── Canvas va EventSystem yordamchilar ─────────────────────
+
+    Canvas ResolveCanvas()
     {
-        // LEVEL — yuqori chap
-        GameObject levelBox = MakeBox(canvas.transform, "LevelText",
-            new Vector2(0, 1), new Vector2(0, 1),
-            new Vector2(10, -10), new Vector2(160, 52),
-            militaryGreen, borderGreen);
-        levelText = MakeLabel(levelBox.transform, "LEVEL  1 / 10", 18, textGreen, true);
-        MakeSmallLabel(levelBox.transform, "LEVEL", 10, textGreen);
+        if (targetCanvas != null) return targetCanvas;
 
-        // TIMER — yuqori o'rta
-        GameObject timerBox = MakeBox(canvas.transform, "TimerText",
-            new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-            new Vector2(0, -10), new Vector2(160, 52),
-            militaryBlue, borderBlue);
-        timerText = MakeLabel(timerBox.transform, "01:00", 22, textBlue, true);
-        MakeSmallLabel(timerBox.transform, "VAQT", 10, textBlue);
+        GameObject go = GameObject.Find("Canvas");
+        if (go != null)
+        {
+            Canvas c = go.GetComponent<Canvas>();
+            if (c != null) return c;
+        }
 
-        // TANKLAR — yuqori o'ng
-        GameObject tankBox = MakeBox(canvas.transform, "TankCountText",
-            new Vector2(1, 1), new Vector2(1, 1),
-            new Vector2(-10, -10), new Vector2(160, 52),
-            militaryRed, borderRed);
-        tankCountText = MakeLabel(tankBox.transform, "TANKLAR: 3", 18, textRed, true);
-        MakeSmallLabel(tankBox.transform, "MAQSAD", 10, textRed);
+        Canvas found = FindObjectOfType<Canvas>();
+        if (found == null)
+            Debug.LogError("[UIManager] Hech qanday Canvas topilmadi! Sahnada kamida bitta Canvas bo'lishi shart.");
+        return found;
     }
 
-    // ─────────────────────────────────────────
-    // WIN PANEL
-    // ─────────────────────────────────────────
+    void CheckEventSystem()
+    {
+        if (FindObjectOfType<UnityEngine.EventSystems.EventSystem>() == null)
+            Debug.LogWarning("[UIManager] DIQQAT: Sahnada EventSystem yo'q! " +
+                             "Tugmalar ishlamaydi. Hierarchy > o'ng tugma > UI > Event System.");
+    }
+
+    // ─── HUD ────────────────────────────────────────────────────
+
+    void BuildHUD(Canvas canvas)
+    {
+        GameObject levelBox = MakeBox(canvas.transform, "LevelBox",
+            new Vector2(0f, 1f), new Vector2(0f, 1f),
+            new Vector2(10f, -10f), new Vector2(160f, 52f),
+            militaryGreen, borderGreen);
+        levelText = MakeLabel(levelBox.transform, "LEVEL 1 / 10", 16, textGreen);
+
+        GameObject timerBox = MakeBox(canvas.transform, "TimerBox",
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+            new Vector2(0f, -10f), new Vector2(160f, 52f),
+            militaryBlue, borderBlue);
+        timerText = MakeLabel(timerBox.transform, "01:00", 22, textBlue);
+
+        GameObject tankBox = MakeBox(canvas.transform, "TankBox",
+            new Vector2(1f, 1f), new Vector2(1f, 1f),
+            new Vector2(-10f, -10f), new Vector2(160f, 52f),
+            militaryRed, borderRed);
+        tankCountText = MakeLabel(tankBox.transform, "TANKLAR: 3", 16, textRed);
+    }
+
+    // ─── Panellar ───────────────────────────────────────────────
+
     void BuildWinPanel(Canvas canvas)
     {
         winPanel = MakePanel(canvas.transform, "WinPanel", militaryGreen, borderGreen);
-        MakePanelTitle(winPanel.transform, "✦  LEVEL COMPLETE  ✦", textYellow, 26);
+        MakePanelTitle(winPanel.transform, "LEVEL COMPLETE", textYellow, 26);
         MakeDivider(winPanel.transform, borderGreen);
-        MakePanelButton(winPanel.transform, "NextLevelButton", "▶  NEXT LEVEL", militaryGreen, borderGreen, textGreen);
-        MakePanelButton(winPanel.transform, "WinRestartButton", "↺  RESTART", darkBg, borderGreen, textGreen);
-        MakePanelButton(winPanel.transform, "WinExitButton", "✕  EXIT", militaryRed, borderRed, textRed);
-
+        nextLevelButton = MakePanelButton(winPanel.transform, "NextLevelButton", "NEXT LEVEL", militaryGreen, borderGreen, textGreen);
+        winRestartButton = MakePanelButton(winPanel.transform, "WinRestartButton", "RESTART", darkBg, borderGreen, textGreen);
+        winExitButton = MakePanelButton(winPanel.transform, "WinExitButton", "EXIT", militaryRed, borderRed, textRed);
         winPanel.SetActive(false);
     }
 
-    // ─────────────────────────────────────────
-    // GAME OVER PANEL
-    // ─────────────────────────────────────────
     void BuildGameOverPanel(Canvas canvas)
     {
         gameOverPanel = MakePanel(canvas.transform, "GameOverPanel", militaryRed, borderRed);
-        MakePanelTitle(gameOverPanel.transform, "✦  GAME OVER  ✦", textRed, 28);
+        MakePanelTitle(gameOverPanel.transform, "GAME OVER", textRed, 28);
         MakeSubTitle(gameOverPanel.transform, "Vaqt tugadi. Qayta urining.", textWhite, 14);
         MakeDivider(gameOverPanel.transform, borderRed);
-        MakePanelButton(gameOverPanel.transform, "GameOverRestartButton", "↺  RESTART", militaryRed, borderRed, textRed);
-        MakePanelButton(gameOverPanel.transform, "GameOverExitButton", "✕  EXIT", darkBg, borderRed, textWhite);
-
+        gameOverRestartButton = MakePanelButton(gameOverPanel.transform, "GameOverRestartButton", "RESTART", militaryRed, borderRed, textWhite);
+        gameOverExitButton = MakePanelButton(gameOverPanel.transform, "GameOverExitButton", "EXIT", darkBg, borderRed, textWhite);
         gameOverPanel.SetActive(false);
     }
 
-    // ─────────────────────────────────────────
-    // MISSION COMPLETE PANEL
-    // ─────────────────────────────────────────
     void BuildMissionCompletePanel(Canvas canvas)
     {
         missionCompletePanel = MakePanel(canvas.transform, "MissionCompletePanel", militaryBlue, borderBlue);
-        MakePanelTitle(missionCompletePanel.transform, "✦  MISSION COMPLETE  ✦", textYellow, 26);
+        MakePanelTitle(missionCompletePanel.transform, "MISSION COMPLETE", textYellow, 26);
         MakeSubTitle(missionCompletePanel.transform, "Congratulations! Siz g'olib bo'ldingiz!", textBlue, 15);
         MakeDivider(missionCompletePanel.transform, borderBlue);
-        MakePanelButton(missionCompletePanel.transform, "RestartGameButton", "↺  RESTART GAME", militaryBlue, borderBlue, textBlue);
-        MakePanelButton(missionCompletePanel.transform, "MissionExitButton", "✕  EXIT", militaryRed, borderRed, textRed);
-
+        restartGameButton = MakePanelButton(missionCompletePanel.transform, "RestartGameButton", "RESTART GAME", militaryBlue, borderBlue, textBlue);
+        missionExitButton = MakePanelButton(missionCompletePanel.transform, "MissionExitButton", "EXIT", militaryRed, borderRed, textWhite);
         missionCompletePanel.SetActive(false);
     }
 
-    // ─────────────────────────────────────────
-    // GameManager ga ulash
-    // ─────────────────────────────────────────
+    // ─── GameManager ga bog'lash ─────────────────────────────────
+
     void LinkToGameManager()
     {
-        if (gm == null) return;
+        if (gm == null)
+        {
+            Debug.LogError("[UIManager] GameManager.Instance topilmadi! GameManager sahnada borligini tekshiring.");
+            return;
+        }
 
+        // Matnlar va panellar
         gm.levelText = levelText;
         gm.timerText = timerText;
         gm.tankCountText = tankCountText;
@@ -133,27 +165,32 @@ public class UIManager : MonoBehaviour
         gm.gameOverPanel = gameOverPanel;
         gm.missionCompletePanel = missionCompletePanel;
 
-        // Buttonlarni topamiz
-        gm.nextLevelButton = winPanel.transform.Find("NextLevelButton")?.GetComponent<Button>();
-        gm.winRestartButton = winPanel.transform.Find("WinRestartButton")?.GetComponent<Button>();
-        gm.winExitButton = winPanel.transform.Find("WinExitButton")?.GetComponent<Button>();
-        gm.gameOverRestartButton = gameOverPanel.transform.Find("GameOverRestartButton")?.GetComponent<Button>();
-        gm.gameOverExitButton = gameOverPanel.transform.Find("GameOverExitButton")?.GetComponent<Button>();
-        gm.restartGameButton = missionCompletePanel.transform.Find("RestartGameButton")?.GetComponent<Button>();
-        gm.missionExitButton = missionCompletePanel.transform.Find("MissionExitButton")?.GetComponent<Button>();
+        // FIX: Find() o'rniga to'g'ridan-to'g'ri saqlangan referenslarni beramiz —
+        // bu 100% ishonchli va SetActive holati ta'sir qilmaydi.
+        gm.nextLevelButton = nextLevelButton;
+        gm.winRestartButton = winRestartButton;
+        gm.winExitButton = winExitButton;
+        gm.gameOverRestartButton = gameOverRestartButton;
+        gm.gameOverExitButton = gameOverExitButton;
+        gm.restartGameButton = restartGameButton;
+        gm.missionExitButton = missionExitButton;
 
-        // [YANGI QO'SHILGAN QATOR]: GameManager'dagi button click hodisalarini bog'lash
-        gm.RegisterButtons();
+        // Diagnostika
+        Debug.Log($"[UIManager] GameManager ga ulandi → " +
+                  $"nextLevel={(nextLevelButton ? "OK" : "NULL")}, " +
+                  $"winRestart={(winRestartButton ? "OK" : "NULL")}, " +
+                  $"winExit={(winExitButton ? "OK" : "NULL")}, " +
+                  $"goRestart={(gameOverRestartButton ? "OK" : "NULL")}, " +
+                  $"goExit={(gameOverExitButton ? "OK" : "NULL")}, " +
+                  $"restart={(restartGameButton ? "OK" : "NULL")}, " +
+                  $"missionExit={(missionExitButton ? "OK" : "NULL")}");
     }
 
-    // ─────────────────────────────────────────
-    // Yordamchi metodlar
-    // ─────────────────────────────────────────
+    // ─── Yordamchi metodlar ──────────────────────────────────────
 
     GameObject MakeBox(Transform parent, string name,
         Vector2 anchorMin, Vector2 anchorMax,
-        Vector2 anchoredPos, Vector2 size,
-        Color bg, Color border)
+        Vector2 pos, Vector2 size, Color bg, Color border)
     {
         GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
@@ -161,28 +198,18 @@ public class UIManager : MonoBehaviour
         rt.anchorMin = anchorMin;
         rt.anchorMax = anchorMax;
         rt.pivot = anchorMin;
-        rt.anchoredPosition = anchoredPos;
+        rt.anchoredPosition = pos;
         rt.sizeDelta = size;
-
         Image img = go.GetComponent<Image>();
         img.color = bg;
-
-        // Border
-        GameObject borderGo = new GameObject("Border", typeof(RectTransform), typeof(Image));
-        borderGo.transform.SetParent(go.transform, false);
-        RectTransform brt = borderGo.GetComponent<RectTransform>();
-        brt.anchorMin = Vector2.zero;
-        brt.anchorMax = Vector2.one;
-        brt.offsetMin = Vector2.zero;
-        brt.offsetMax = Vector2.zero;
-        Image bImg = borderGo.GetComponent<Image>();
-        bImg.color = new Color(border.r, border.g, border.b, 0.6f);
-        borderGo.AddComponent<Outline>().effectColor = border;
-
+        img.raycastTarget = false;
+        Outline o = go.AddComponent<Outline>();
+        o.effectColor = border;
+        o.effectDistance = new Vector2(2, 2);
         return go;
     }
 
-    TextMeshProUGUI MakeLabel(Transform parent, string text, int size, Color color, bool center = false)
+    TextMeshProUGUI MakeLabel(Transform parent, string text, int size, Color color)
     {
         GameObject go = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
         go.transform.SetParent(parent, false);
@@ -196,54 +223,35 @@ public class UIManager : MonoBehaviour
         tmp.fontSize = size;
         tmp.color = color;
         tmp.fontStyle = FontStyles.Bold;
-        tmp.alignment = center ? TextAlignmentOptions.Center : TextAlignmentOptions.Left;
-        return tmp;
-    }
-
-    void MakeSmallLabel(Transform parent, string text, int size, Color color)
-    {
-        GameObject go = new GameObject("SmallLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
-        go.transform.SetParent(parent, false);
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.anchorMin = new Vector2(0, 1);
-        rt.anchorMax = new Vector2(1, 1);
-        rt.pivot = new Vector2(0.5f, 1);
-        rt.anchoredPosition = new Vector2(0, -2);
-        rt.sizeDelta = new Vector2(0, 14);
-        TextMeshProUGUI tmp = go.GetComponent<TextMeshProUGUI>();
-        tmp.text = text;
-        tmp.fontSize = size;
-        tmp.color = new Color(color.r, color.g, color.b, 0.7f);
         tmp.alignment = TextAlignmentOptions.Center;
+        tmp.raycastTarget = false;
+        return tmp;
     }
 
     GameObject MakePanel(Transform parent, string name, Color bg, Color border)
     {
-        GameObject panel = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup));
+        GameObject panel = new GameObject(name,
+            typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup));
         panel.transform.SetParent(parent, false);
-
         RectTransform rt = panel.GetComponent<RectTransform>();
         rt.anchorMin = new Vector2(0.5f, 0.5f);
         rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.pivot = new Vector2(0.5f, 0.5f);
         rt.anchoredPosition = Vector2.zero;
-        rt.sizeDelta = new Vector2(420, 320);
-
+        rt.sizeDelta = new Vector2(420, 340);
         Image img = panel.GetComponent<Image>();
         img.color = bg;
-
-        Outline outline = panel.AddComponent<Outline>();
-        outline.effectColor = border;
-        outline.effectDistance = new Vector2(2, 2);
-
+        img.raycastTarget = false;
+        Outline o = panel.AddComponent<Outline>();
+        o.effectColor = border;
+        o.effectDistance = new Vector2(2, 2);
         VerticalLayoutGroup vlg = panel.GetComponent<VerticalLayoutGroup>();
         vlg.padding = new RectOffset(24, 24, 24, 24);
-        vlg.spacing = 14;
+        vlg.spacing = 12;
         vlg.childAlignment = TextAnchor.UpperCenter;
         vlg.childControlWidth = true;
         vlg.childControlHeight = false;
         vlg.childForceExpandWidth = true;
-
         return panel;
     }
 
@@ -258,6 +266,7 @@ public class UIManager : MonoBehaviour
         tmp.color = color;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
+        tmp.raycastTarget = false;
     }
 
     void MakeSubTitle(Transform parent, string text, Color color, int size)
@@ -270,6 +279,7 @@ public class UIManager : MonoBehaviour
         tmp.fontSize = size;
         tmp.color = color;
         tmp.alignment = TextAlignmentOptions.Center;
+        tmp.raycastTarget = false;
     }
 
     void MakeDivider(Transform parent, Color color)
@@ -277,10 +287,14 @@ public class UIManager : MonoBehaviour
         GameObject go = new GameObject("Divider", typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
         go.GetComponent<RectTransform>().sizeDelta = new Vector2(0, 2);
-        go.GetComponent<Image>().color = new Color(color.r, color.g, color.b, 0.5f);
+        Image img = go.GetComponent<Image>();
+        img.color = new Color(color.r, color.g, color.b, 0.5f);
+        img.raycastTarget = false;
     }
 
-    void MakePanelButton(Transform parent, string name, string label, Color bg, Color border, Color textColor)
+    // FIX: void o'rniga Button qaytaradi — referensni saqlash uchun
+    Button MakePanelButton(Transform parent, string name, string label,
+        Color bg, Color border, Color textColor)
     {
         GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
         go.transform.SetParent(parent, false);
@@ -288,17 +302,23 @@ public class UIManager : MonoBehaviour
 
         Image img = go.GetComponent<Image>();
         img.color = bg;
+        img.raycastTarget = true; // FIX: button click qabul qilishi shart
 
-        Outline outline = go.AddComponent<Outline>();
-        outline.effectColor = border;
-        outline.effectDistance = new Vector2(1, 1);
+        Outline o = go.AddComponent<Outline>();
+        o.effectColor = border;
+        o.effectDistance = new Vector2(1, 1);
 
         Button btn = go.GetComponent<Button>();
+        // FIX: targetGraphic belgilanmasa Unity ba'zan buttonni "ko'rmaydi"
+        btn.targetGraphic = img;
         ColorBlock cb = btn.colors;
-        cb.highlightedColor = new Color(border.r, border.g, border.b, 0.4f);
-        cb.pressedColor = new Color(border.r * 0.6f, border.g * 0.6f, border.b * 0.6f, 1f);
+        cb.normalColor = bg;
+        cb.highlightedColor = new Color(border.r, border.g, border.b, 0.5f);
+        cb.pressedColor = new Color(border.r * 0.5f, border.g * 0.5f, border.b * 0.5f, 1f);
+        cb.selectedColor = bg;
         btn.colors = cb;
 
+        // Matn
         GameObject textGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
         textGo.transform.SetParent(go.transform, false);
         RectTransform trt = textGo.GetComponent<RectTransform>();
@@ -312,5 +332,8 @@ public class UIManager : MonoBehaviour
         tmp.color = textColor;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
+        tmp.raycastTarget = false; // text emas, button click qabul qilsin
+
+        return btn; // FIX: referensni qaytaramiz
     }
 }

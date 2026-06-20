@@ -14,12 +14,10 @@ public class TankAI : MonoBehaviour
 
     void Start()
     {
-        // O'yinchini topish
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null)
             player = playerObj.transform;
 
-        // NavMeshAgent olish
         agent = GetComponent<NavMeshAgent>();
         if (agent != null)
         {
@@ -32,23 +30,26 @@ public class TankAI : MonoBehaviour
     {
         if (player == null) return;
 
+        // FIX: agent tayyor ekanligini bir joyda tekshiramiz
+        bool agentReady = agent != null && agent.enabled && agent.isOnNavMesh;
+
         float distance = Vector3.Distance(transform.position, player.position);
 
-        // O'yinchi yaqin bo'lsa - qarab tur
         transform.LookAt(new Vector3(
             player.position.x,
             transform.position.y,
             player.position.z));
 
-        // O'yinchiga yaqinlash
         if (distance <= detectionRange && distance > stopDistance)
         {
-            if (agent != null && agent.isOnNavMesh)
+            if (agentReady)
                 agent.SetDestination(player.position);
         }
-        else if (agent != null)
+        else
         {
-            agent.ResetPath();
+            // FIX: faqat agent tayyor bo'lganda ResetPath chaqiramiz
+            if (agentReady)
+                agent.ResetPath();
         }
     }
 }
