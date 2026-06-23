@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Barcha audio bir joyda boshqariladi.
-/// BackgroundMusic obyektiga yoki GameManager ga ulang.
+/// BackgroundMusic obyektiga yoki GameManager ga ulaymiz.
 /// </summary>
 public class AudioManager : MonoBehaviour
 {
