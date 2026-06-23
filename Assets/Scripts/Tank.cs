@@ -12,8 +12,8 @@ public class Tank : MonoBehaviour, IDamageable
     [Header("Effects")]
     [SerializeField] private GameObject explosionPrefab;
     [Header("Separation")]
-    [SerializeField] private float separationRadius = 5f;
-    [SerializeField] private float separationForce = 2f;
+    [SerializeField] private float separationRadius = 8f;
+    [SerializeField] private float separationForce = 8f;
 
     private float _currentHealth;
     private Transform _player;
@@ -32,6 +32,7 @@ public class Tank : MonoBehaviour, IDamageable
             _agent.speed = moveSpeed;
             _agent.stoppingDistance = 10f;
             _agent.radius = 2.5f;
+            _agent.avoidancePriority = Random.Range(1, 99);
         }
     }
 
@@ -74,7 +75,9 @@ public class Tank : MonoBehaviour, IDamageable
             float dist = awayDir.magnitude;
             if (dist < separationRadius && dist > 0)
             {
-                Vector3 force = awayDir.normalized * (separationForce * (1 - dist / separationRadius));
+                float strength = (separationRadius - dist) / separationRadius;
+                Vector3 force = awayDir.normalized * separationForce * strength;
+
                 bool agentReady = _agent != null && _agent.enabled && _agent.isOnNavMesh;
                 if (agentReady) _agent.Move(force * Time.deltaTime);
                 else transform.position += force * Time.deltaTime;
@@ -84,16 +87,15 @@ public class Tank : MonoBehaviour, IDamageable
 
     public void ApplyDamage(float damage, GameObject damageDealer = null)
     {
-        // FIX: o'lgan tank ham zarar qabul qilsin (collider yoqilgan)
-        // faqat Die() ni qayta chaqirmaymiz — _isDead flag orqali
         if (damage < 0) return;
 
-        // O'lgan tankka zarar berishni log qilmaymiz, lekin portlash effekti chiqaramiz
         if (_isDead)
         {
-            // Tank allaqachon o'lgan — faqat portlash effektini ko'rsatamiz
             if (explosionPrefab != null)
-                Instantiate(explosionPrefab, transform.position, Quaternion.identity);
+            {
+                GameObject ex = Instantiate(explosionPrefab, transform.position, Quaternion.identity);
+                Destroy(ex, 3f);
+            }
             AudioManager.Instance?.PlayExplosion();
             return;
         }
@@ -118,8 +120,13 @@ public class Tank : MonoBehaviour, IDamageable
 
         Debug.Log("Tank portladi!");
 
+        // FIX: VFX ni alohida Instantiate qilib, 3s dan keyin o'chiramiz
+        // tank bilan bir vaqtda yo'qoladi
         if (explosionPrefab != null)
-            Instantiate(explosionPrefab, transform.position, Quaternion.identity);
+        {
+            GameObject explosion = Instantiate(explosionPrefab, transform.position, Quaternion.identity);
+            Destroy(explosion, 6f);
+        }
 
         AudioManager.Instance?.PlayExplosion();
 
@@ -132,10 +139,10 @@ public class Tank : MonoBehaviour, IDamageable
             _agent.enabled = false;
         }
 
-        // FIX: Collider O'CHIRILMAYDI — tank Destroy bo'lgunicha
-        // raketalar unga tegishda davom etadi (portlash effekti chiqadi)
-        // Collider faqat tank sahnadan butunlay yo'qolganda o'chadi (Destroy bilan)
+        Collider col = GetComponent<Collider>();
+        if (col != null) col.enabled = false;
 
-        Destroy(gameObject, 10f);
+        // FIX: tank ham 3s dan keyin o'chadi — VFX bilan bir vaqtda
+        Destroy(gameObject, 6f);
     }
 }

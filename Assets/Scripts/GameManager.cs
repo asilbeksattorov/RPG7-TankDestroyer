@@ -88,13 +88,42 @@ public class GameManager : MonoBehaviour
 
     void Update()
     {
-        if (!gameActive) return;
-        timeRemaining -= Time.deltaTime;
-        UpdateTimerUI();
-        if (timeRemaining <= 0f)
+        if (gameActive)
         {
-            timeRemaining = 0f;
-            GameOver();
+            timeRemaining -= Time.deltaTime;
+            UpdateTimerUI();
+            if (timeRemaining <= 0f)
+            {
+                timeRemaining = 0f;
+                GameOver();
+            }
+        }
+        else
+        {
+            // FIX: Panel ochiq bo'lganda klaviatura boshqaruvi
+            // ENTER → Next Level (WinPanel) yoki Restart (boshqa panellar)
+            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            {
+                if (winPanel != null && winPanel.activeSelf) NextLevel();
+                else if (gameOverPanel != null && gameOverPanel.activeSelf) RestartGame();
+                else if (missionCompletePanel != null && missionCompletePanel.activeSelf) RestartGame();
+            }
+
+            // R → Restart (har qanday panelda)
+            if (Input.GetKeyDown(KeyCode.R))
+            {
+                if (winPanel != null && winPanel.activeSelf) RestartGame();
+                else if (gameOverPanel != null && gameOverPanel.activeSelf) RestartGame();
+                else if (missionCompletePanel != null && missionCompletePanel.activeSelf) RestartGame();
+            }
+
+            // SPACE → Exit (har qanday panelda)
+            if (Input.GetKeyDown(KeyCode.Space))
+            {
+                if (winPanel != null && winPanel.activeSelf) ExitGame();
+                else if (gameOverPanel != null && gameOverPanel.activeSelf) ExitGame();
+                else if (missionCompletePanel != null && missionCompletePanel.activeSelf) ExitGame();
+            }
         }
     }
 
@@ -109,9 +138,8 @@ public class GameManager : MonoBehaviour
         UpdateTimerUI();
         if (tankSpawner != null) tankSpawner.SpawnTanks(tankCount);
         gameActive = true;
-
-        // AUDIO: yangi level da musiqa qayta boshlansin
         AudioManager.Instance?.PlayMusic();
+        Debug.Log($"Level {level} boshlandi | Tanklar: {tankCount} | Vaqt: {timeRemaining}s");
     }
 
     public void TankKilled()
@@ -136,37 +164,33 @@ public class GameManager : MonoBehaviour
 
     void ShowWinPanel()
     {
-        // AUDIO: level tugadi
         AudioManager.Instance?.PlayWin();
         winPanel.SetActive(true);
         ShowCursor();
-        Time.timeScale = 0f;
+        // FIX: Time.timeScale = 0 EMAS — klaviatura Input ishlashi uchun
+        Debug.Log("WIN! ENTER = Next Level | R = Restart | SPACE = Exit");
     }
 
     void ShowMissionComplete()
     {
-        // AUDIO: mission complete
         AudioManager.Instance?.PlayMissionComplete();
         missionCompletePanel.SetActive(true);
         ShowCursor();
-        Time.timeScale = 0f;
-        Debug.Log("MISSION COMPLETE!");
+        Debug.Log("MISSION COMPLETE! ENTER/R = Restart | SPACE = Exit");
     }
 
     void GameOver()
     {
         gameActive = false;
-        // AUDIO: game over
         AudioManager.Instance?.PlayGameOver();
         gameOverPanel.SetActive(true);
         ShowCursor();
-        Time.timeScale = 0f;
-        Debug.Log("GAME OVER");
+        // FIX: Time.timeScale = 0 EMAS — klaviatura Input ishlashi uchun
+        Debug.Log("GAME OVER! ENTER/R = Restart | SPACE = Exit");
     }
 
     void NextLevel()
     {
-        Time.timeScale = 1f;
         HideCursor();
         currentLevel++;
         StartLevel(currentLevel);
@@ -184,6 +208,7 @@ public class GameManager : MonoBehaviour
     {
         Time.timeScale = 1f;
         Application.Quit();
+        Debug.Log("O'yindan chiqildi");
     }
 
     void UpdateLevelUI()
